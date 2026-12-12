@@ -1,2 +1,2 @@
 # Seni-store
-Be
+seni app store

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seni store Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--or:#ff8a1f;--or-d:#e56f00;--or-l:#fff1e2;--tx:#2b2118;--mut:#8a7766}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fffaf5;color:var(--tx);min-height:100vh}
+.hide{display:none!important}
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.box{background:#fff;border:1px solid #ffe0c2;border-radius:20px;padding:26px;width:100%;max-width:380px;box-shadow:0 8px 30px rgba(255,138,31,.15)}
+.box h1{color:#111;font-size:22px;margin-bottom:16px;text-align:center}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px;color:#5a4a3c}
+input,textarea,select{width:100%;padding:10px 12px;border:1.5px solid #ffd2a8;border-radius:10px;font:inherit;background:#fff;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--or)}
+textarea{min-height:80px;resize:vertical}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--or);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;width:100%;margin-top:16px}
+.btn:hover{background:var(--or-d)}
+.btn:disabled{opacity:.5}
+.sm{width:auto;margin:0;padding:7px 12px;font-size:13px}
+.sm.o{background:var(--or-l);color:var(--or-d)}
+.sm.r{background:#fde8e6;color:#c0392b}
+.err{color:#c0392b;font-size:14px;margin-top:10px;min-height:18px}
+.ok{color:#2e8b57}
+header{background:#fff;color:#111;border-bottom:1px solid #111;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;font-weight:800;letter-spacing:-.2px;flex:1;min-width:200px}
+header span{font-size:13px;color:var(--mut)}
+header button{background:#fff;color:#111;border:1px solid #111;border-radius:18px;padding:6px 14px;font-weight:700}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.panel{background:#fff;border:1px solid #f0e4d8;border-radius:16px;padding:18px;margin-bottom:18px}
+.panel h2{font-size:17px;color:#111;margin-bottom:4px}
+.bar{height:12px;background:var(--or-l);border-radius:8px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--or);transition:width .15s}
+.pct{font-size:13px;color:var(--mut);margin-top:4px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #ffe9d3}
+.row img,.row .ph{width:48px;height:48px;border-radius:12px;object-fit:cover;background:var(--or-l);flex:none;display:grid;place-items:center;color:var(--or);font-weight:800}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t small{color:var(--mut)}
+.acts{display:flex;gap:6px}
+</style>
+</head>
+<body>
+
+<section id="login" class="hide">
+  <div class="box">
+    <h1>Seni store Admin</h1>
+    <div id="s1">
+      <label for="em">Email администратора</label>
+      <input id="em" type="email" autocomplete="email" placeholder="you@gmail.com">
+      <button class="btn" id="send">Получить код</button>
+    </div>
+    <div id="s2" class="hide">
+      <label for="code">6-значный код из письма</label>
+      <input id="code" inputmode="numeric" maxlength="6" placeholder="000000">
+      <button class="btn" id="verify">Войти</button>
+    </div>
+    <p class="err" id="lerr"></p>
+  </div>
+</section>
+
+<section id="app" class="hide">
+  <header>
+    <h1>Seni store — Панель управления</h1>
+    <span id="who"></span>
+    <a href="index.html?view=store" style="color:#111;font-weight:700;font-size:14px">Магазин</a>
+    <button id="out">Выйти</button>
+  </header>
+  <div class="wrap">
+    <div class="panel">
+      <h2 id="ftitle">Добавить игру</h2>
+      <label for="title">Название</label><input id="title">
+      <label for="version">Версия</label><input id="version" placeholder="1.0.0">
+      <label for="description">Описание</label><textarea id="description"></textarea>
+      <label for="category">Раздел</label>
+      <select id="category"><option value="game">Игры</option><option value="app">Приложения</option></select>
+      <label for="collection">Сборка (необязательно)</label><input id="collection" placeholder="Например: Гонки">
+      <label for="icon">Иконка <span id="icoHint"></span></label><input id="icon" type="file" accept="image/*">
+      <label for="apk">Файл игры (.apk) <span id="apkHint"></span></label><input id="apk" type="file" accept=".apk">
+      <div class="bar hide" id="bar"><i id="fill"></i></div>
+      <div class="pct hide" id="pct">0%</div>
+      <button class="btn" id="pub">Опубликовать</button>
+      <button class="btn sm o hide" id="cancel" style="margin-top:8px">Отменить редактирование</button>
+      <p class="err" id="ferr"></p>
+    </div>
+    <div class="panel">
+      <h2>Все игры</h2>
+      <div id="list"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+const SUPABASE_URL = "https://pwccwfjcfpnjxlxcrofz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZrI03GEGf2CYM0uU1wu-8A_xdqaApvq";
+const ADMIN_EMAIL = "aakkaa1910@bk.ru";
+const BUCKET = "apks";
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let session = null, apps = [], editing = null, busy = false;
+
+/* ---------- Авторизация ---------- */
+function show(user){
+  const isAdmin = user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  $("login").classList.toggle("hide", !!isAdmin);
+  $("app").classList.toggle("hide", !isAdmin);
+  if (isAdmin) { $("who").textContent = user.email; loadList(); }
+}
+async function guard(sess){
+  session = sess;
+  const u = sess && sess.user;
+  if (u && u.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    await sb.auth.signOut();
+    session = null; show(null); resetLogin();
+    $("lerr").textContent = "Доступ запрещен: нет прав администратора";
+    return;
+  }
+  show(u || null);
+}
+function resetLogin(){ $("s1").classList.remove("hide"); $("s2").classList.add("hide"); $("code").value = ""; }
+
+sb.auth.getSession().then(({data}) => guard(data.session));
+sb.auth.onAuthStateChange((_e, sess) => { setTimeout(() => guard(sess), 0); });
+
+$("send").onclick = async () => {
+  const email = $("em").value.trim();
+  $("lerr").className = "err"; $("lerr").textContent = "";
+  if (!email) return $("lerr").textContent = "Введите email";
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) return $("lerr").textContent = error.message;
+  $("s1").classList.add("hide"); $("s2").classList.remove("hide");
+  $("lerr").className = "err ok"; $("lerr").textContent = "Код отправлен на " + email;
+};
+$("verify").onclick = async () => {
+  const email = $("em").value.trim(), token = $("code").value.trim();
+  $("lerr").className = "err"; $("lerr").textContent = "";
+  const { data, error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+  if (error) return $("lerr").textContent = "Неверный или просроченный код";
+  if (!data.user || data.user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    await sb.auth.signOut(); resetLogin();
+    $("lerr").textContent = "Доступ запрещен: нет прав администратора";
+  }
+};
+$("out").onclick = async () => { await sb.auth.signOut(); resetLogin(); $("lerr").textContent = ""; };
+
+/* ---------- Загрузка файлов с прогрессом ---------- */
+function upload(file, path, onProgress){
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`);
+    xhr.setRequestHeader("Authorization", "Bearer " + session.access_token);
+    xhr.setRequestHeader("apikey", SUPABASE_KEY);
+    xhr.setRequestHeader("x-upsert", "true");
+    if (file.type) xhr.setRequestHeader("Content-Type", file.type);
+    xhr.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded);
+    xhr.onload = () => xhr.status < 300 ? resolve(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`)
+                                         : reject(new Error("Ошибка загрузки: " + xhr.responseText));
+    xhr.onerror = () => reject(new Error("Сеть недоступна"));
+    xhr.send(file);
+  });
+}
+const pathOf = url => url ? decodeURIComponent(url.split(`/object/public/${BUCKET}/`)[1] || "") : "";
+const safeName = n => Date.now() + "_" + n.replace(/[^\w.\-]/g, "_");
+function setPct(p){ $("fill").style.width = p + "%"; $("pct").textContent = p + "%"; }
+
+/* ---------- Публикация / редактирование ---------- */
+$("pub").onclick = async () => {
+  if (busy) return;
+  const f = $("ferr"); f.className = "err"; f.textContent = "";
+  const title = $("title").value.trim(), version = $("version").value.trim();
+  const icon = $("icon").files[0], apk = $("apk").files[0];
+  if (!title || !version) return f.textContent = "Заполните название и версию";
+  if (!editing && (!icon || !apk)) return f.textContent = "Выберите иконку и .apk файл";
+  if (apk && !apk.name.toLowerCase().endsWith(".apk")) return f.textContent = "Нужен файл .apk";
+
+  busy = true; $("pub").disabled = true;
+  $("bar").classList.remove("hide"); $("pct").classList.remove("hide"); setPct(0);
+  try {
+    const total = (icon ? icon.size : 0) + (apk ? apk.size : 0) || 1;
+    let done = 0;
+    const prog = () => loaded => setPct(Math.min(100, Math.round((done + loaded) / total * 100)));
+    const row = {
+      title, version,
+      description: $("description").value.trim(),
+      category: $("category").value,
+      collection: $("collection").value.trim() || null
+    };
+    const oldPaths = [];
+    if (icon) {
+      row.icon_url = await upload(icon, "icons/" + safeName(icon.name), prog());
+      done += icon.size;
+      if (editing) oldPaths.push(pathOf(editing.icon_url));
+    }
+    if (apk) {
+      row.apk_url = await upload(apk, "games/" + safeName(apk.name), prog());
+      done += apk.size;
+      if (editing) oldPaths.push(pathOf(editing.apk_url));
+    }
+    setPct(100);
+    const q = editing ? sb.from("apps").update(row).eq("id", editing.id) : sb.from("apps").insert(row);
+    const { error } = await q;
+    if (error) throw error;
+    const del = oldPaths.filter(Boolean);
+    if (del.length) await sb.storage.from(BUCKET).remove(del);
+    f.className = "err ok"; f.textContent = editing ? "Изменения сохранены" : "Опубликовано";
+    clearForm(); await loadList();
+  } catch (e) {
+    f.textContent = e.message || String(e);
+  } finally {
+    busy = false; $("pub").disabled = false;
+  }
+};
+
+function clearForm(){
+  editing = null;
+  ["title","version","description","collection"].forEach(i => $(i).value = "");
+  $("category").value = "game"; $("icon").value = ""; $("apk").value = "";
+  $("ftitle").textContent = "Добавить игру"; $("pub").textContent = "Опубликовать";
+  $("cancel").classList.add("hide"); $("icoHint").textContent = ""; $("apkHint").textContent = "";
+  setTimeout(() => { $("bar").classList.add("hide"); $("pct").classList.add("hide"); }, 1200);
+}
+$("cancel").onclick = () => { clearForm(); $("ferr").textContent = ""; };
+
+/* ---------- Список ---------- */
+async function loadList(){
+  const { data, error } = await sb.from("apps").select("*").order("created_at", { ascending: false });
+  if (error) { $("list").innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+  apps = data || [];
+  $("list").innerHTML = apps.map(a => `
+    <div class="row">
+      ${a.icon_url ? `<img src="${esc(a.icon_url)}" alt="">` : `<div class="ph">${esc((a.title||"?")[0])}</div>`}
+      <div class="t"><b>${esc(a.title)}</b><small>v${esc(a.version)} · ${a.category === "app" ? "Приложения" : "Игры"}${a.collection ? " · " + esc(a.collection) : ""}</small></div>
+      <div class="acts">
+        <button class="btn sm o" data-e="${a.id}">Редактировать</button>
+        <button class="btn sm r" data-d="${a.id}">Удалить</button>
+      </div>
+    </div>`).join("") || `<p style="color:var(--mut);padding-top:10px">Пока ничего не опубликовано</p>`;
+}
+$("list").onclick = async e => {
+  const eb = e.target.closest("[data-e]"), db = e.target.closest("[data-d]");
+  if (eb) {
+    const a = apps.find(x => String(x.id) === eb.dataset.e); if (!a) return;
+    editing = a;
+    $("title").value = a.title; $("version").value = a.version;
+    $("description").value = a.description || ""; $("category").value = a.category || "game";
+    $("collection").value = a.collection || "";
+    $("icoHint").textContent = "(оставьте пустым, чтобы не менять)";
+    $("apkHint").textContent = "(выберите новый для обновления версии)";
+    $("ftitle").textContent = "Редактировать: " + a.title; $("pub").textContent = "Сохранить";
+    $("cancel").classList.remove("hide");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (db) {
+    const a = apps.find(x => String(x.id) === db.dataset.d); if (!a) return;
+    if (!confirm(`Удалить «${a.title}» вместе с файлами?`)) return;
+    const paths = [pathOf(a.apk_url), pathOf(a.icon_url)].filter(Boolean);
+    if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+    const { error } = await sb.from("apps").delete().eq("id", a.id);
+    if (error) { $("ferr").className = "err"; $("ferr").textContent = error.message; }
+    loadList();
+  }
+};
+</script>
+</body>
+</html> 

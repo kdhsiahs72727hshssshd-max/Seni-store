@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seni store</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--or:#ff8a1f;--or-d:#e56f00;--or-l:#fff1e2;--bg:#fff;--tx:#2b2118;--mut:#8a7766}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{flex:0 0 5%;min-height:50px;display:flex;align-items:center;gap:10px;padding:0 16px;background:#fff;color:#111;border-bottom:1px solid #111}
+header h1{flex:1;font-size:19px;font-weight:800;letter-spacing:-.2px;color:#111}
+header input{flex:1;display:none;border:1px solid #e5d8cc;background:#fffaf5;border-radius:20px;padding:8px 14px;font:inherit;font-size:14px;outline:none;color:#111}
+header input:focus{border-color:var(--or)}
+header.search h1{display:none}
+header.search input{display:block}
+.ib{width:36px;height:36px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}
+.ib svg{width:22px;height:22px;stroke:#111;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1 1 90%;overflow-y:auto;padding:12px 14px;background:#fffaf5}
+nav{flex:0 0 5%;min-height:56px;display:flex;background:#fff;border-top:1px solid #111}
+nav button{flex:1;border:0;background:none;font:inherit;font-size:11px;font-weight:700;color:#9a8b7d;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--or-d)}
+.card{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #f0e4d8;border-radius:16px;padding:12px;margin-bottom:10px}
+.ico{width:60px;height:60px;border-radius:14px;background:var(--or-l);object-fit:cover;flex:none;display:grid;place-items:center;color:var(--or);font-weight:800;font-size:24px}
+.inf{flex:1;min-width:0}
+.inf b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inf small{color:var(--mut);display:block;font-size:12px;margin:2px 0}
+.inf p{font-size:13px;color:#5a4a3c;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dl{background:var(--or);color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:9px 14px;border-radius:20px;flex:none}
+.dl:active{background:var(--or-d)}
+.folder{background:var(--or-l);border:2px dashed var(--or);cursor:pointer}
+.folder .ico{background:var(--or);color:#fff;border-radius:14px}
+.back{border:0;background:var(--or-l);color:var(--or-d);font-weight:700;padding:8px 14px;border-radius:20px;margin-bottom:12px;cursor:pointer}
+.empty{text-align:center;color:var(--mut);margin-top:60px}
+body.wait>*{visibility:hidden}
+body.out header,body.out main,body.out nav{display:none}
+#login{display:none;flex:1;place-items:center;padding:16px;background:#fffaf5}
+body.out #login{display:grid}
+.lb{background:#fff;border:1px solid #f0e4d8;border-radius:20px;padding:26px;width:100%;max-width:380px}
+.lb h2{font-size:22px;font-weight:800;text-align:center;margin-bottom:4px}
+.lb p.sub{text-align:center;color:var(--mut);font-size:13px;margin-bottom:8px}
+.lb label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+.lb input{width:100%;padding:11px 12px;border:1.5px solid #ffd2a8;border-radius:10px;font:inherit;outline:none}
+.lb input:focus{border-color:var(--or)}
+.lb .btn{width:100%;margin-top:16px;background:var(--or);color:#fff;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:800;cursor:pointer}
+.lb .msg{font-size:14px;margin-top:10px;min-height:18px;color:#c0392b}
+.lb .msg.ok{color:#2e8b57}
+.hide{display:none!important}
+</style>
+</head>
+<body class="wait">
+<header id="hd">
+  <h1>Seni store</h1>
+  <input id="q" type="search" placeholder="Поиск по названию">
+  <button class="ib" id="lupa" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  <button class="ib" id="out" aria-label="Выйти"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg></button>
+</header>
+<section id="login">
+  <div class="lb">
+    <h2>Seni store</h2>
+    <p class="sub">Вход или регистрация по коду из письма</p>
+    <div id="s1">
+      <label for="em">Email</label>
+      <input id="em" type="email" autocomplete="email" placeholder="you@mail.com">
+      <button class="btn" id="send">Получить код</button>
+    </div>
+    <div id="s2" class="hide">
+      <label for="code">6-значный код из письма</label>
+      <input id="code" inputmode="numeric" maxlength="6" placeholder="000000">
+      <button class="btn" id="verify">Войти</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </div>
+</section>
+<main id="list"></main>
+<nav id="tabs">
+  <button data-t="game" class="on"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".6"/><circle cx="18" cy="13.5" r=".6"/></svg>Игры</button>
+  <button data-t="app"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Приложения</button>
+  <button data-t="pack"><svg viewBox="0 0 24 24"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Сборки</button>
+</nav>
+
+<script>
+const SUPABASE_URL = "https://pwccwfjcfpnjxlxcrofz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZrI03GEGf2CYM0uU1wu-8A_xdqaApvq";
+const ADMIN_EMAIL = "aakkaa1910@bk.ru";
+const sb = SUPABASE_URL.startsWith("ВАШ") ? null : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let items = [], tab = "game", folder = null, query = "";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function load(){
+  if (!sb) { items = []; return render(); }
+  try {
+    const { data, error } = await sb.from("apps").select("*").order("created_at",{ascending:false});
+    if (error) throw error;
+    items = data || [];
+  } catch(e){ items = []; console.error(e); }
+  render();
+}
+
+function card(a){
+  const ic = a.icon_url ? `<img class="ico" src="${esc(a.icon_url)}" alt="">` : `<div class="ico">${esc(a.title[0]||"?")}</div>`;
+  return `<div class="card">${ic}<div class="inf"><b>${esc(a.title)}</b><small>v${esc(a.version)}</small><p>${esc(a.description)}</p></div><a class="dl" href="${esc(a.apk_url)}" download>Скачать</a></div>`;
+}
+
+function render(){
+  const box = $("#list");
+  const q = query.trim().toLowerCase();
+  const match = a => !q || a.title.toLowerCase().includes(q);
+  let html = "";
+  if (tab === "pack") {
+    if (folder) {
+      const inside = items.filter(a => a.collection === folder && match(a));
+      html = `<button class="back" id="back">← Все сборки</button>` + (inside.map(card).join("") || `<p class="empty">В сборке ничего не найдено</p>`);
+    } else {
+      const names = [...new Set(items.filter(a => a.collection).map(a => a.collection))]
+        .filter(n => !q || n.toLowerCase().includes(q) || items.some(a => a.collection === n && match(a)));
+      html = names.map(n => {
+        const c = items.filter(a => a.collection === n).length;
+        return `<div class="card folder" data-f="${esc(n)}"><div class="ico">📁</div><div class="inf"><b>${esc(n)}</b><small>Приложений: ${c}</small></div></div>`;
+      }).join("") || `<p class="empty">Сборок пока нет</p>`;
+    }
+  } else {
+    html = items.filter(a => (a.category || "game") === tab && match(a)).map(card).join("") || `<p class="empty">Здесь пока пусто</p>`;
+  }
+  box.innerHTML = html;
+}
+
+$("#tabs").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  tab = b.dataset.t; folder = null;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+};
+$("#list").onclick = e => {
+  if (e.target.id === "back") { folder = null; return render(); }
+  const f = e.target.closest("[data-f]"); if (f) { folder = f.dataset.f; render(); }
+};
+$("#lupa").onclick = () => {
+  const hd = $("#hd"), on = hd.classList.toggle("search");
+  if (on) $("#q").focus(); else { query = ""; $("#q").value = ""; render(); }
+};
+$("#q").oninput = e => { query = e.target.value; render(); };
+
+/* ---------- Вход ---------- */
+const msg = (t, ok) => { $("#msg").textContent = t; $("#msg").className = "msg" + (ok ? " ok" : ""); };
+let shown = false;
+function route(sess){
+  document.body.classList.remove("wait");
+  const email = sess && sess.user && sess.user.email;
+  if (!email) { document.body.classList.add("out"); shown = false; return; }
+  if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && !location.search.includes("view=store")) {
+    location.replace("admin.html"); return;
+  }
+  document.body.classList.remove("out");
+  if (!shown) { shown = true; load(); }
+}
+if (sb) {
+  sb.auth.getSession().then(({data}) => route(data.session));
+  sb.auth.onAuthStateChange((_e, sess) => setTimeout(() => route(sess), 0));
+} else { route(null); msg("Впишите SUPABASE_URL и SUPABASE_KEY в файл"); }
+
+$("#send").onclick = async () => {
+  if (!sb) return;
+  const email = $("#em").value.trim(); if (!email) return msg("Введите email");
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) return msg(error.message);
+  $("#s1").classList.add("hide"); $("#s2").classList.remove("hide");
+  msg("Код отправлен на " + email, true);
+};
+$("#verify").onclick = async () => {
+  const { error } = await sb.auth.verifyOtp({ email: $("#em").value.trim(), token: $("#code").value.trim(), type: "email" });
+  if (error) return msg("Неверный или просроченный код");
+};
+$("#out").onclick = async () => {
+  await sb.auth.signOut(); items = []; $("#s1").classList.remove("hide"); $("#s2").classList.add("hide"); $("#code").value = ""; msg("");
+};
+</script>
+</body>
+</html> 
